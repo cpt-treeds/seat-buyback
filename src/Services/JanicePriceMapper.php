@@ -1,52 +1,62 @@
 <?php
 
-namespace EveBuyback\Services;
+namespace EveBuyback\\Services;
 
 use RuntimeException;
 
 class JanicePriceMapper
 {
-    public function normalize(array $payload): array
+    /**
+     * Maps Janice v1/v2 Pricer response objects to requested names and quantities.
+     * The price field is configurable because buyback programs differ in their market policy.
+     */
+    public function normalize(array $payload, array $requestedItems): array
     {
         $rows = array_is_list($payload) ? $payload : ($payload['items'] ?? $payload['result'] ?? []);
         if (!is_array($rows) || $rows === []) {
-            throw new RuntimeException('Janice returned no appraisal rows. Verify the response schema.');
+            throw new RuntimeException('Janice returned no appraisal rows. Verify item names and API response.');
         }
 
         $mapping = config('buyback.mapping', []);
-        $normalized = [];
+        $pricePath = $mapping['unit_price'] ?? 'top5AveragePrices.buyPrice5DayMedian';
+        $requested = [];
+        foreach ($requestedItems as $item) {
+            $requested[mb_strtolower(trim($item['name']))] = $item;
+        }
 
+        $normalized = [];
         foreach ($rows as $row) {
             if (!is_array($row)) {
                 continue;
             }
 
-            $name = data_get($row, $mapping['item_name'] ?? 'itemType.name');
-            $typeId = data_get($row, $mapping['type_id'] ?? 'itemType.eid');
-            $market = data_get($row, $mapping['market_name'] ?? 'market.name');
-            $unit = data_get($row, $mapping['unit_price'] ?? 'price');
-            $quantity = data_get($row, $mapping['quantity'] ?? 'quantity', 1);
-            $total = data_get($row, $mapping['total_price'] ?? 'total');
-
-            if (!is_numeric($total) && is_numeric($unit) && is_numeric($quantity)) {
-                $total = (float) $unit * (float) $quantity;
-            }
-            if (!is_numeric($total)) {
+            $name = (string) data_get($row, $mapping['item_name'] ?? 'itemType.name', '');
+            $key = mb_strtolower(trim($name));
+            if ($name === '' || !isset($requested[$key])) {
                 continue;
             }
 
+            $unitPrice = data_get($row, $pricePath);
+            if (!is_numeric($unitPrice) || (float) $unitPrice < 0) {
+                throw new RuntimeException("Janice did not return a valid configured unit price for {$name}.");
+            }
+
+            $quantity = (float) $requested[$key]['quantity'];
             $normalized[] = [
-                'type_id' => is_numeric($typeId) ? (int) $typeId : null,
-                'name' => (string) ($name ?: 'Unknown item'),
-                'quantity' => is_numeric($quantity) ? (float) $quantity : 1,
-                'unit_price' => is_numeric($unit) ? (float) $unit : null,
-                'total_price' => (float) $total,
-                'market' => $market ? (string) $market : null,
+                'type_id' => is_numeric(data_get($row, $mapping['type_id'] ?? 'itemType.eid'))
+                    ? (int) data_get($row, $mapping['type_id'] ?? 'itemType.eid') : null,
+                'name' => $name,
+                'quantity' => $quantity,
+                'unit_price' => (float) $unitPrice,
+                'total_price' => (float) $unitPrice * $quantity,
+                'market' => data_get($row, $mapping['market_name'] ?? 'market.name'),
             ];
+            unset($requested[$key]);
         }
 
-        if ($normalized === []) {
-            throw new RuntimeException('Could not normalize Janice rows. Verify config/buyback.php mapping.');
+        if ($requested !== []) {
+            $missing = implode(', ', array_column(array_values($requested), 'name'));
+            throw new RuntimeException('Janice returned no price for: ' . $missing);
         }
 
         return $normalized;
