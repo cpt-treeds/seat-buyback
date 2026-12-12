@@ -14,6 +14,10 @@ jobs:
         with:
           php-version: '8.2'
           coverage: none
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
       - name: PHP syntax check
         run: |
           find src routes config database tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run unit tests
+        run: vendor/bin/phpunit
