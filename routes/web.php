@@ -1,8 +1,8 @@
 <?php
 
-use EveBuyback\\Http\\Controllers\\BuybackController;
-use EveBuyback\\Http\\Middleware\\EnsureBuybackAdmin;
-use Illuminate\\Support\\Facades\\Route;
+use EveBuyback\Http\Controllers\BuybackController;
+use EveBuyback\Http\Middleware\EnsureBuybackAdmin;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])
     ->prefix('buyback')
