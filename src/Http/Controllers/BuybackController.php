@@ -1,14 +1,14 @@
 <?php
 
-namespace EveBuyback\\Http\\Controllers;
+namespace EveBuyback\Http\Controllers;
 
-use EveBuyback\\Models\\BuybackSubmission;
-use EveBuyback\\Services\\ItemsParser;
-use EveBuyback\\Services\\JaniceClient;
-use EveBuyback\\Services\\JanicePriceMapper;
-use Illuminate\\Http\\Request;
-use Illuminate\\Routing\\Controller;
-use Illuminate\\Support\\Facades\\DB;
+use EveBuyback\Models\BuybackSubmission;
+use EveBuyback\Services\ItemsParser;
+use EveBuyback\Services\JaniceClient;
+use EveBuyback\Services\JanicePriceMapper;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class BuybackController extends Controller
