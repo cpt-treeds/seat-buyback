@@ -16,13 +16,11 @@ return [
     'locations' => [
         'Jita 4-4' => ['label' => 'Jita 4-4', 'enabled' => true],
     ],
-    // Confirm these paths against your live Janice response before production.
     'mapping' => [
         'item_name' => 'itemType.name',
         'type_id' => 'itemType.eid',
         'market_name' => 'market.name',
-        'unit_price' => 'price',
-        'quantity' => 'quantity',
-        'total_price' => 'total',
+        // Default buyback price: Janice's 5-day median buy price across its top-5 average set.
+        'unit_price' => 'top5AveragePrices.buyPrice5DayMedian',
     ],
 ];
