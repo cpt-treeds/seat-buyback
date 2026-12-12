@@ -9,6 +9,7 @@ class BuybackServiceProvider extends AbstractSeatPlugin
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/buyback.php', 'buyback');
+        $this->mergeConfigFrom(__DIR__ . '/../config/buyback.sidebar.php', 'package.sidebar');
 
         $this->app->singleton(Services\JaniceClient::class, function ($app) {
             return new Services\JaniceClient(
