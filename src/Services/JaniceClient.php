@@ -1,8 +1,8 @@
 <?php
 
-namespace EveBuyback\\Services;
+namespace EveBuyback\Services;
 
-use Illuminate\\Http\\Client\\Factory as HttpFactory;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use RuntimeException;
 
 class JaniceClient
