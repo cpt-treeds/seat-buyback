@@ -2,7 +2,7 @@
 
 namespace EveBuyback;
 
-use Seat\\Services\\AbstractSeatPlugin;
+use Seat\Services\AbstractSeatPlugin;
 
 class BuybackServiceProvider extends AbstractSeatPlugin
 {
@@ -10,8 +10,8 @@ class BuybackServiceProvider extends AbstractSeatPlugin
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/buyback.php', 'buyback');
 
-        $this->app->singleton(Services\\JaniceClient::class, function ($app) {
-            return new Services\\JaniceClient(
+        $this->app->singleton(Services\JaniceClient::class, function ($app) {
+            return new Services\JaniceClient(
                 $app['http'],
                 config('buyback.janice.base_url'),
                 config('buyback.janice.api_key'),
