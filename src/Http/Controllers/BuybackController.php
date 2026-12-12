@@ -1,13 +1,14 @@
 <?php
 
-namespace EveBuyback\Http\Controllers;
+namespace EveBuyback\\Http\\Controllers;
 
-use EveBuyback\Models\BuybackSubmission;
-use EveBuyback\Services\JaniceClient;
-use EveBuyback\Services\JanicePriceMapper;
-use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
+use EveBuyback\\Models\\BuybackSubmission;
+use EveBuyback\\Services\\ItemsParser;
+use EveBuyback\\Services\\JaniceClient;
+use EveBuyback\\Services\\JanicePriceMapper;
+use Illuminate\\Http\\Request;
+use Illuminate\\Routing\\Controller;
+use Illuminate\\Support\\Facades\\DB;
 use Throwable;
 
 class BuybackController extends Controller
@@ -20,7 +21,7 @@ class BuybackController extends Controller
         ]);
     }
 
-    public function store(Request $request, JaniceClient $janice, JanicePriceMapper $mapper)
+    public function store(Request $request, ItemsParser $parser, JaniceClient $janice, JanicePriceMapper $mapper)
     {
         $validated = $request->validate([
             'items' => ['required', 'string', 'min:2', 'max:50000'],
@@ -31,8 +32,13 @@ class BuybackController extends Controller
         abort_unless(array_key_exists($validated['location'], config('buyback.locations', [])), 422);
 
         try {
-            $payload = $janice->appraise($validated['items']);
-            $items = $mapper->normalize($payload);
+            $requestedItems = $parser->parse($validated['items']);
+            if ($requestedItems === []) {
+                return back()->withInput()->withErrors(['items' => 'No valid item rows were found.']);
+            }
+
+            $payload = $janice->appraise($parser->toJaniceInput($requestedItems));
+            $items = $mapper->normalize($payload, $requestedItems);
             $marketTotal = array_sum(array_column($items, 'total_price'));
             $percentage = (float) config('buyback.percentage', 90);
             $offerTotal = round($marketTotal * $percentage / 100, 2);
@@ -60,7 +66,7 @@ class BuybackController extends Controller
         } catch (Throwable $e) {
             report($e);
             return back()->withInput()->withErrors([
-                'items' => 'Appraisal could not be completed. Check the list or contact an administrator.',
+                'items' => 'Appraisal could not be completed. Check the item list or contact an administrator.',
             ]);
         }
     }
