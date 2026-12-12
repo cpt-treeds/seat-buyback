@@ -20,5 +20,25 @@
         <p class="muted">Configured buyback rate: {{ number_format($percentage, 2) }}% of Janice appraisal. Final offer is subject to admin review.</p>
         <button type="submit">Appraise &amp; submit request</button>
     </form>
+    @if(in_array((int) auth()->id(), config('buyback.admin_user_ids', []), true))
+        <p><a href="{{ route('buyback.admin.index') }}">Open buyback administration →</a></p>
+    @endif
+</div>
+<div class="panel">
+    <h2>Your recent requests</h2>
+    <table><thead><tr><th>Request</th><th>Submitted</th><th>Location</th><th>Offer</th><th>Status</th></tr></thead><tbody>
+    @forelse($submissions as $submission)
+        <tr>
+            <td><a href="{{ route('buyback.show', $submission) }}">#{{ $submission->id }}</a></td>
+            <td>{{ $submission->created_at->format('Y-m-d H:i') }}</td>
+            <td>{{ $submission->location }}</td>
+            <td>{{ number_format((float) $submission->offer_total, 2) }} ISK</td>
+            <td>{{ ucfirst($submission->status) }}</td>
+        </tr>
+    @empty
+        <tr><td colspan="5" class="muted">You have not submitted any buyback requests yet.</td></tr>
+    @endforelse
+    </tbody></table>
+    {{ $submissions->links() }}
 </div>
 @endsection
