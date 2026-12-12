@@ -1,8 +1,8 @@
 <?php
 
-namespace EveBuyback\\Models;
+namespace EveBuyback\Models;
 
-use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\Database\Eloquent\Model;
 
 class BuybackSubmission extends Model
 {
