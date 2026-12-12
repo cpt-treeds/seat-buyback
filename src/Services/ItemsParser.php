@@ -1,6 +1,6 @@
 <?php
 
-namespace EveBuyback\\Services;
+namespace EveBuyback\Services;
 
 class ItemsParser
 {
@@ -12,23 +12,23 @@ class ItemsParser
     {
         $items = [];
 
-        foreach (preg_split('/\\R/u', trim($input)) ?: [] as $line) {
+        foreach (preg_split('/\R/u', trim($input)) ?: [] as $line) {
             $line = trim($line);
-            if ($line === '' || preg_match('/^(item(?: type)?|type name)\\s*(?:quantity|qty)?$/i', $line)) {
+            if ($line === '' || preg_match('/^(item(?: type)?|type name)\s*(?:quantity|qty)?$/i', $line)) {
                 continue;
             }
 
             $name = $line;
             $quantity = 1.0;
 
-            if (preg_match('/^(.+?)\\s+[x×]\\s*([\\d,]+(?:\\.\\d+)?)$/iu', $line, $matches)) {
+            if (preg_match('/^(.+?)\s+[x×]\s*([\d,]+(?:\.\d+)?)$/iu', $line, $matches)) {
                 $name = trim($matches[1]);
                 $quantity = (float) str_replace(',', '', $matches[2]);
             } else {
-                $columns = preg_split('/\\t+|\\s{2,}/u', $line);
+                $columns = preg_split('/\t+|\s{2,}/u', $line);
                 if (is_array($columns) && count($columns) >= 2) {
                     $candidate = trim((string) end($columns));
-                    if (preg_match('/^[\\d,]+(?:\\.\\d+)?$/', $candidate)) {
+                    if (preg_match('/^[\d,]+(?:\.\d+)?$/', $candidate)) {
                         $quantity = (float) str_replace(',', '', $candidate);
                         array_pop($columns);
                         $name = trim(implode(' ', $columns));
@@ -40,7 +40,7 @@ class ItemsParser
                 continue;
             }
 
-            $key = mb_strtolower(preg_replace('/\\s+/u', ' ', $name));
+            $key = mb_strtolower(preg_replace('/\s+/u', ' ', $name));
             if (!isset($items[$key])) {
                 $items[$key] = ['name' => $name, 'quantity' => 0.0];
             }
