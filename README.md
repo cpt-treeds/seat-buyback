@@ -1,28 +1,29 @@
 # SeAT Buyback
 
-Janice-powered corporation buyback package for SeAT 5 / Laravel 10.
+Janice-powered corporation buyback package for SeAT 5 (Laravel 10).
 
-## Status
+## Current status
 
-Early development scaffold. It contains the initial member submission flow, Janice HTTP client, appraisal normalization adapter, database migration, and a basic admin queue. It is **not production-ready** until the Janice payload mapping and SeAT integration are verified against a real SeAT 5 installation.
+Early alpha scaffold committed directly to this repository. The member submission flow, Janice v1 client, quantity parser, price mapper, database migration and basic admin queue are present. This has **not** yet been installed or integration-tested against a live SeAT 5 instance. Treat it as development code, not a production-ready financial workflow.
 
-## Features in this scaffold
+## Included
 
-- Authenticated member buyback form.
-- Plain-text EVE item list submission.
-- Janice appraisal client.
-- Configurable buyback percentage, locations, minimum offer and API key.
-- Persistent appraisal snapshot and member request history.
-- Basic admin queue and status changes: accepted, paid, rejected.
+- Authenticated member buyback form at `/buyback`.
+- Clipboard parser for item names with optional tab/space quantity columns, and `Item x Quantity` rows.
+- Janice appraisal using the v1 plain-text pricer endpoint.
+- Default valuation based on `top5AveragePrices.buyPrice5DayMedian`; configurable in `config/buyback.php`.
+- Configurable buyback percentage, locations and minimum payout.
+- Stored appraisal snapshots and request history.
+- Basic administrator queue with accepted, paid and rejected states.
 - Request throttling and member ownership checks.
 
-Not implemented yet: EVE contract verification/creation, ISK transfers, Discord notifications, advanced SeAT permission integration, complete item rejection rules, and automated integration tests.
+Not implemented: EVE contract verification/creation, ISK transfers, Discord notifications, native SeAT permission integration, item rejection/blacklists, and full test coverage.
 
 ## Requirements
 
-- SeAT 5 deployment (confirm the exact Laravel/PHP versions for your installation before deployment).
-- Janice API key.
-- PHP and Composer versions compatible with your SeAT installation.
+- SeAT 5 installation (Laravel 10).
+- PHP 8.1+ and Composer compatible with the host SeAT deployment.
+- A personal Janice API key.
 
 ## Configuration
 
@@ -38,23 +39,28 @@ BUYBACK_MINIMUM_PAYOUT=100000
 BUYBACK_ADMIN_USER_IDS=
 ```
 
-Never commit a real Janice API key.
+Never commit a real Janice API key. Configure it only in the server environment.
 
-## Installation notes
+## Janice pricing
 
-This is an initial package scaffold. Before installing into a live SeAT deployment:
+The client sends a plain-text list with one item name per line to Janice v1 `/pricer?key=...`. The parser retains quantities locally and the mapper multiplies each returned unit price by the requested quantity.
 
-1. Check the package provider base class and plugin registration method against the exact SeAT 5 version.
-2. Confirm Janice's current REST API request and response schema using the Swagger docs/API key available to your corporation.
-3. Adjust `config/buyback.php` mapping to match the real Janice response fixture.
-4. Add and run automated tests in a staging SeAT installation.
-5. Configure administrator authorization using your installation's native SeAT permissions rather than relying solely on the temporary user-ID allow-list.
-6. Review migrations, routing and UI integration with the deployed SeAT theme/version.
+The default configured price path is `top5AveragePrices.buyPrice5DayMedian`. This is a policy choice, not a universal buyback rule. Change `mapping.unit_price` in `config/buyback.php` if your corporation wants another Janice price field. Confirm the response mapping against a redacted response from your own Janice API key before accepting real member submissions.
 
-## Janice response mapping
+## Installation (development)
 
-Janice response formats may differ by endpoint/API revision. The normalization is isolated in `src/Services/JanicePriceMapper.php`, and its field paths are configurable. Do not rely on the default paths until they have been checked against a real, redacted response.
+1. Add `cpt-treeds/seat-buyback` to the `SEAT_PLUGINS` value in your SeAT Docker `.env` file.
+2. Configure the environment variables above, especially `JANICE_API_KEY` and `BUYBACK_ADMIN_USER_IDS`.
+3. Rebuild the SeAT Docker stack using the command appropriate to your SeAT 5 deployment.
+4. Check that the provider is discovered, then run `php artisan migrate` in the SeAT application container.
+5. Sign in and open `/buyback`. The basic administration page is at `/buyback/admin`.
 
-## Development
+For non-Docker installs, require the package through Composer using the repository's configured Composer source, then follow SeAT's community package installation instructions.
 
-Run PHP syntax checks and the test suite after integrating into a SeAT 5 development environment. The repository currently ships a test plan, not a fully validated test suite.
+## Administrator access
+
+The first scaffold uses a temporary comma-separated user-ID allow-list (`BUYBACK_ADMIN_USER_IDS`). It is intentionally not presented as final SeAT ACL integration. Restrict access carefully and use a staging deployment until native SeAT permissions are implemented.
+
+## Development checks
+
+A GitHub Actions workflow runs PHP syntax checks on pushed PHP files. Unit tests currently cover the clipboard item parser; API contract and SeAT integration tests still need to be added.
