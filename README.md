@@ -4,11 +4,12 @@ Janice-powered corporation buyback package for SeAT 5 (Laravel 10).
 
 ## Current status
 
-Early alpha scaffold committed directly to this repository. The member submission flow, Janice v1 client, quantity parser, price mapper, database migration and basic admin queue are present. This has **not** yet been installed or integration-tested against a live SeAT 5 instance. Treat it as development code, not a production-ready financial workflow.
+Early alpha scaffold committed to this repository. The member submission flow, Janice v1 client, quantity parser, price mapper, database migration, SeAT sidebar entry and basic admin queue are present. This has **not** yet been installed or integration-tested against a live SeAT 5 instance. Treat it as development code, not a production-ready financial workflow.
 
 ## Included
 
-- Authenticated member buyback form at `/buyback`.
+- Authenticated member buyback form at `/buyback`, linked from the SeAT sidebar.
+- Member view of recent buyback requests.
 - Clipboard parser for item names with optional tab/space quantity columns, and `Item x Quantity` rows.
 - Janice appraisal using the v1 plain-text pricer endpoint.
 - Default valuation based on `top5AveragePrices.buyPrice5DayMedian`; configurable in `config/buyback.php`.
@@ -17,12 +18,13 @@ Early alpha scaffold committed directly to this repository. The member submissio
 - Basic administrator queue with accepted, paid and rejected states.
 - Request throttling and member ownership checks.
 
-Not implemented: EVE contract verification/creation, ISK transfers, Discord notifications, native SeAT permission integration, item rejection/blacklists, and full test coverage.
+Not implemented: EVE contract verification/creation, ISK transfers, Discord notifications, native SeAT permission integration, item rejection/blacklists, and full API/SeAT integration test coverage.
 
 ## Requirements
 
-- SeAT 5 installation (Laravel 10).
-- PHP 8.1+ and Composer compatible with the host SeAT deployment.
+- SeAT 5 / Laravel 10.
+- PHP 8.2+ (current SeAT 5 releases require PHP 8.2).
+- `eveseat/services ^5.1` (declared as a Composer dependency).
 - A personal Janice API key.
 
 ## Configuration
@@ -47,15 +49,30 @@ The client sends a plain-text list with one item name per line to Janice v1 `/pr
 
 The default configured price path is `top5AveragePrices.buyPrice5DayMedian`. This is a policy choice, not a universal buyback rule. Change `mapping.unit_price` in `config/buyback.php` if your corporation wants another Janice price field. Confirm the response mapping against a redacted response from your own Janice API key before accepting real member submissions.
 
-## Installation (development)
+## Installation
 
-1. Add `cpt-treeds/seat-buyback` to the `SEAT_PLUGINS` value in your SeAT Docker `.env` file.
-2. Configure the environment variables above, especially `JANICE_API_KEY` and `BUYBACK_ADMIN_USER_IDS`.
-3. Rebuild the SeAT Docker stack using the command appropriate to your SeAT 5 deployment.
-4. Check that the provider is discovered, then run `php artisan migrate` in the SeAT application container.
-5. Sign in and open `/buyback`. The basic administration page is at `/buyback/admin`.
+This GitHub repository is not published to Packagist by this scaffold. For a development installation from Git:
 
-For non-Docker installs, require the package through Composer using the repository's configured Composer source, then follow SeAT's community package installation instructions.
+1. Add this VCS repository to the SeAT application's root `composer.json`:
+
+   ```json
+   {
+     "repositories": [
+       {
+         "type": "vcs",
+         "url": "https://github.com/cpt-treeds/seat-buyback"
+       }
+     ]
+   }
+   ```
+
+2. Require the development branch in the SeAT application: `composer require cpt-treeds/seat-buyback:dev-main`.
+3. Configure the environment variables above, especially `JANICE_API_KEY` and `BUYBACK_ADMIN_USER_IDS`.
+4. Confirm Laravel package discovery finds `EveBuyback\\BuybackServiceProvider`.
+5. Run `php artisan migrate` in the SeAT application.
+6. Sign in, open `/buyback`, and check the Buyback sidebar entry. The administration page is at `/buyback/admin`.
+
+For SeAT Docker, the package must be resolvable by Composer during the image build. Follow the SeAT 5 community-package Docker instructions and ensure the VCS repository is available to Composer; simply adding the package name to `SEAT_PLUGINS` will not make an unpublished repository discoverable by itself.
 
 ## Administrator access
 
@@ -63,4 +80,4 @@ The first scaffold uses a temporary comma-separated user-ID allow-list (`BUYBACK
 
 ## Development checks
 
-A GitHub Actions workflow runs PHP syntax checks on pushed PHP files. Unit tests currently cover the clipboard item parser; API contract and SeAT integration tests still need to be added.
+GitHub Actions runs PHP syntax checks and the clipboard parser's PHPUnit tests on pushes to `main` and pull requests. Janice API contract tests and full SeAT integration tests still need to be added.
