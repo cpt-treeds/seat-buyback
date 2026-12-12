@@ -1,6 +1,6 @@
 <?php
 
-namespace EveBuyback\\Services;
+namespace EveBuyback\Services;
 
 use RuntimeException;
 
