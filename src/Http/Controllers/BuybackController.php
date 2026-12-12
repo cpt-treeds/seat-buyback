@@ -13,9 +13,10 @@ use Throwable;
 
 class BuybackController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return view('buyback::index', [
+            'submissions' => BuybackSubmission::where('user_id', $request->user()->getAuthIdentifier())->latest()->paginate(10),
             'locations' => collect(config('buyback.locations', []))->filter(fn ($v) => $v['enabled'] ?? false),
             'percentage' => (float) config('buyback.percentage', 90),
         ]);
