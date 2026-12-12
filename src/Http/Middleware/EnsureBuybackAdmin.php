@@ -1,10 +1,10 @@
 <?php
 
-namespace EveBuyback\\Http\\Middleware;
+namespace EveBuyback\Http\Middleware;
 
 use Closure;
-use Illuminate\\Http\\Request;
-use Symfony\\Component\\HttpFoundation\\Response;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class EnsureBuybackAdmin
 {
